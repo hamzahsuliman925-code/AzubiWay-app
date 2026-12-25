@@ -1,0 +1,356 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'hamzahsuliman925@gmail.com')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function optString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optNumber(data, key, minVal, maxVal) {
+      return !(key in data) || ((data[key] is number) && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.preferredLanguage in ['de', 'ar'] &&
+        optString(data, 'targetState', 64) &&
+        optString(data, 'targetOccupation', 160) &&
+        (!( 'germanLevel' in data ) || data.germanLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native', '']) &&
+        optString(data, 'city', 100) &&
+        optString(data, 'phone', 40) &&
+        optString(data, 'bio', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.sector is string && data.sector.size() <= 100 &&
+        data.city is string && data.city.size() <= 100 &&
+        data.state is string && data.state.size() <= 64 &&
+        optString(data, 'website', 300) &&
+        optString(data, 'descriptionDe', 2000) &&
+        optString(data, 'descriptionAr', 2000) &&
+        data.verified is bool &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.titleDe is string && data.titleDe.size() >= 1 && data.titleDe.size() <= 200 &&
+        optString(data, 'titleAr', 200) &&
+        data.occupation is string && data.occupation.size() >= 1 && data.occupation.size() <= 160 &&
+        optString(data, 'sector', 80) &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+        optString(data, 'companyId', 128) &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+        data.state is string && data.state.size() >= 1 && data.state.size() <= 64 &&
+        optString(data, 'startDate', 40) &&
+        optString(data, 'duration', 60) &&
+        optNumber(data, 'salaryYear1', 0, 10000) &&
+        optNumber(data, 'salaryYear2', 0, 10000) &&
+        optNumber(data, 'salaryYear3', 0, 10000) &&
+        (!( 'germanLevel' in data ) || data.germanLevel in ['A2', 'B1', 'B2', 'C1', 'any']) &&
+        optString(data, 'schoolRequirement', 120) &&
+        optString(data, 'descriptionDe', 4000) &&
+        optString(data, 'descriptionAr', 4000) &&
+        optString(data, 'requirementsDe', 2000) &&
+        optString(data, 'requirementsAr', 2000) &&
+        optString(data, 'sourceName', 160) &&
+        optString(data, 'sourceUrl', 500) &&
+        data.dataOrigin in ['official_api', 'admin_verified', 'demo_example'] &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        optString(data, 'opportunityId', 160) &&
+        data.opportunityTitle is string && data.opportunityTitle.size() >= 1 && data.opportunityTitle.size() <= 220 &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+        optString(data, 'city', 100) &&
+        optString(data, 'state', 64) &&
+        optString(data, 'sourceUrl', 500) &&
+        optString(data, 'sourceName', 160) &&
+        data.dataOrigin in ['official_api', 'admin_verified', 'demo_example', 'manual'] &&
+        data.status in ['saved', 'preparing', 'applied', 'interview', 'offer', 'rejected'] &&
+        data.isFavorite is bool &&
+        optString(data, 'appliedDate', 40) &&
+        optString(data, 'reminderDate', 40) &&
+        optString(data, 'notes', 3000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.type in ['anschreiben', 'lebenslauf', 'email', 'interview', 'translation'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.contentDe is string && data.contentDe.size() <= 20000 &&
+        optString(data, 'contentAr', 20000) &&
+        (!( 'metadata' in data ) || (data.metadata is map && data.metadata.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContentReview(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+        data.reporterId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.targetType in ['opportunity', 'company', 'guide', 'feedback'] &&
+        optString(data, 'targetId', 160) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 1000 &&
+        data.status in ['open', 'reviewed', 'resolved', 'dismissed'] &&
+        optString(data, 'adminNote', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Connectivity Probe ---
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // --- Private User Profiles (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isEmailVerified() &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll(['uid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'uid', 'displayName', 'email', 'preferredLanguage',
+          'targetState', 'targetOccupation', 'germanLevel',
+          'city', 'phone', 'bio', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(userId) &&
+        isEmailVerified() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredLanguage', 'targetState', 'targetOccupation',
+          'germanLevel', 'city', 'phone', 'bio', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Administrator Role Registry (Never Client-Writable) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // --- Training Companies (Public Read, Admin-Only Write) ---
+    match /companies/{companyId} {
+      allow get: if isValidId(companyId);
+      allow list: if true;
+      allow create: if isValidId(companyId) &&
+        isAdmin() &&
+        isValidCompany(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll(['name', 'sector', 'city', 'state', 'verified', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'name', 'sector', 'city', 'state', 'website',
+          'descriptionDe', 'descriptionAr', 'verified',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(companyId) &&
+        isAdmin() &&
+        isValidCompany(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sector', 'city', 'state', 'website',
+          'descriptionDe', 'descriptionAr', 'verified', 'updatedAt'
+        ]);
+      allow delete: if isValidId(companyId) && isAdmin();
+    }
+
+    // --- Ausbildung Opportunities (Published Public, Admin-Only Write) ---
+    match /opportunities/{opportunityId} {
+      allow get: if isValidId(opportunityId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(opportunityId) &&
+        isAdmin() &&
+        isValidOpportunity(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll([
+          'titleDe', 'occupation', 'companyName', 'city', 'state',
+          'dataOrigin', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'titleDe', 'titleAr', 'occupation', 'sector', 'companyName', 'companyId',
+          'city', 'state', 'startDate', 'duration', 'salaryYear1', 'salaryYear2',
+          'salaryYear3', 'germanLevel', 'schoolRequirement', 'descriptionDe',
+          'descriptionAr', 'requirementsDe', 'requirementsAr', 'sourceName',
+          'sourceUrl', 'dataOrigin', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(opportunityId) &&
+        isAdmin() &&
+        isValidOpportunity(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleDe', 'titleAr', 'occupation', 'sector', 'companyName', 'companyId',
+          'city', 'state', 'startDate', 'duration', 'salaryYear1', 'salaryYear2',
+          'salaryYear3', 'germanLevel', 'schoolRequirement', 'descriptionDe',
+          'descriptionAr', 'requirementsDe', 'requirementsAr', 'sourceName',
+          'sourceUrl', 'dataOrigin', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(opportunityId) && isAdmin();
+    }
+
+    // --- User Applications & Saved Favorites (Strictly Owner-Scoped) ---
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(applicationId) &&
+        isEmailVerified() &&
+        isValidApplication(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll([
+          'ownerId', 'opportunityTitle', 'companyName', 'dataOrigin',
+          'status', 'isFavorite', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'opportunityId', 'opportunityTitle', 'companyName',
+          'city', 'state', 'sourceUrl', 'sourceName', 'dataOrigin',
+          'status', 'isFavorite', 'appliedDate', 'reminderDate', 'notes',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(applicationId) &&
+        isEmailVerified() &&
+        isValidApplication(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'opportunityTitle', 'companyName', 'city', 'state',
+          'status', 'isFavorite', 'appliedDate', 'reminderDate', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(applicationId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Saved AI Application Documents (Strictly Owner-Scoped) ---
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(documentId) &&
+        isEmailVerified() &&
+        isValidDocument(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll(['ownerId', 'type', 'title', 'contentDe', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'type', 'title', 'contentDe', 'contentAr', 'metadata',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(documentId) &&
+        isEmailVerified() &&
+        isValidDocument(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'contentDe', 'contentAr', 'metadata', 'updatedAt'
+        ]);
+      allow delete: if isValidId(documentId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Content Moderation Queue ---
+    match /contentReviews/{reviewId} {
+      allow get: if isValidId(reviewId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isEmailVerified() &&
+        isValidContentReview(incoming()) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'open' &&
+        !('adminNote' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().keys().hasAll(['reporterId', 'targetType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'reporterId', 'targetType', 'targetId', 'reason', 'status',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isValidId(reviewId) &&
+        isAdmin() &&
+        isValidContentReview(incoming()) &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+  }
+}

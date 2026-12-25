@@ -1,0 +1,6 @@
+{
+  "name": "AzubiWay",
+  "description": "Free bilingual German-Arabic platform for discovering Ausbildung opportunities across all 16 German federal states, preparing professional applications, and tracking your training journey.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

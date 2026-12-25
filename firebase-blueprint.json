@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and Ausbildung preferences isolated to the owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "preferredLanguage": { "type": "string", "enum": ["de", "ar"] },
+        "targetState": { "type": "string", "maxLength": 64 },
+        "targetOccupation": { "type": "string", "maxLength": 160 },
+        "germanLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2", "native", ""] },
+        "city": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed administrator grant document. Cannot be written from client SDKs.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "label", "createdAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Training company profile managed by administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sector": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 64 },
+        "website": { "type": "string", "maxLength": 300 },
+        "descriptionDe": { "type": "string", "maxLength": 2000 },
+        "descriptionAr": { "type": "string", "maxLength": 2000 },
+        "verified": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sector", "city", "state", "verified", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Ausbildung training opportunity listing with explicit source verification classification.",
+      "type": "object",
+      "properties": {
+        "titleDe": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleAr": { "type": "string", "maxLength": 200 },
+        "occupation": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sector": { "type": "string", "maxLength": 80 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "duration": { "type": "string", "maxLength": 60 },
+        "salaryYear1": { "type": "number" },
+        "salaryYear2": { "type": "number" },
+        "salaryYear3": { "type": "number" },
+        "germanLevel": { "type": "string", "enum": ["A2", "B1", "B2", "C1", "any"] },
+        "schoolRequirement": { "type": "string", "maxLength": 120 },
+        "descriptionDe": { "type": "string", "maxLength": 4000 },
+        "descriptionAr": { "type": "string", "maxLength": 4000 },
+        "requirementsDe": { "type": "string", "maxLength": 2000 },
+        "requirementsAr": { "type": "string", "maxLength": 2000 },
+        "sourceName": { "type": "string", "maxLength": 160 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "dataOrigin": { "type": "string", "enum": ["official_api", "admin_verified", "demo_example"] },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleDe", "occupation", "companyName", "city", "state", "dataOrigin", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ApplicationRecord": {
+      "title": "ApplicationRecord",
+      "description": "User-owned saved opportunity, favorite marker, application tracker status, notes, and reminder date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "opportunityId": { "type": "string", "maxLength": 160 },
+        "opportunityTitle": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 64 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "sourceName": { "type": "string", "maxLength": 160 },
+        "dataOrigin": { "type": "string", "enum": ["official_api", "admin_verified", "demo_example", "manual"] },
+        "status": { "type": "string", "enum": ["saved", "preparing", "applied", "interview", "offer", "rejected"] },
+        "isFavorite": { "type": "boolean" },
+        "appliedDate": { "type": "string", "maxLength": 40 },
+        "reminderDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "opportunityTitle", "companyName", "dataOrigin", "status", "isFavorite", "createdAt", "updatedAt"]
+    },
+    "SavedDocument": {
+      "title": "SavedDocument",
+      "description": "User-owned generated or edited application document (Anschreiben, Lebenslauf, E-Mail, Interview Prep).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["anschreiben", "lebenslauf", "email", "interview", "translation"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "contentDe": { "type": "string", "maxLength": 20000 },
+        "contentAr": { "type": "string", "maxLength": 20000 },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "contentDe", "createdAt", "updatedAt"]
+    },
+    "ContentReview": {
+      "title": "ContentReview",
+      "description": "Moderation report or feedback item submitted by signed-in users and triaged by administrators.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["opportunity", "company", "guide", "feedback"] },
+        "targetId": { "type": "string", "maxLength": 160 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved", "dismissed"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "reason", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner and admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed administrator role records."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Training company profiles; public read, admin-only write."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Ausbildung opportunities with strict dataOrigin verification labels; public read for published listings, admin-only write."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ApplicationRecord" },
+      "description": "User-owned saved opportunities, favorites, status tracking, reminders, and notes."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/SavedDocument" },
+      "description": "User-owned cover letters, CVs, emails, interview prep notes, and translations."
+    },
+    "/contentReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ContentReview" },
+      "description": "Moderation queue for opportunity/company flags and user feedback."
+    }
+  }
+}

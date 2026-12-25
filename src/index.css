@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display-ltr: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-body-ltr: "DM Sans", system-ui, -apple-system, sans-serif;
+    --font-display-rtl: "Cairo", system-ui, -apple-system, sans-serif;
+    --font-body-rtl: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    --font-mono-num: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html[dir="ltr"] body {
+    font-family: var(--font-body-ltr);
+  }
+  html[dir="ltr"] h1,
+  html[dir="ltr"] h2,
+  html[dir="ltr"] h3,
+  html[dir="ltr"] .font-display {
+    font-family: var(--font-display-ltr);
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-body-rtl);
+  }
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3,
+  html[dir="rtl"] .font-display {
+    font-family: var(--font-display-rtl);
+  }
+
+  .font-mono-nums {
+    font-family: var(--font-mono-num);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth transitions for theme & motion */
+@media (prefers-reduced-motion: no-preference) {
+  .azubi-fade-in {
+    animation: azubiFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes azubiFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Clean A4 PDF print layout for CV & Cover Letters */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    display: block !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

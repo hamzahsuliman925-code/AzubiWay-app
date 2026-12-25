@@ -1,0 +1,1 @@
+import{r}from"./index-C2MCvONB.js";var t;{let r=t||={};r.Dark=`DARK`,r.Light=`LIGHT`,r.Default=`DEFAULT`}var n;{let r=n||={};r.None=`NONE`,r.Slide=`SLIDE`,r.Fade=`FADE`}var e=r(`StatusBar`);export{e as StatusBar,t as Style};
